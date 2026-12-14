@@ -366,47 +366,59 @@ function _getCommentLately($self)
 /* 获取文章归档 */
 function _getArticleFiling($self)
 {
-    $self->response->setStatus(200);
+    try {
+        $self->response->setStatus(200);
 
-    $page = $self->request->page;
-    $pageSize = 8;
-    if (!preg_match('/^\d+$/', $page)) return $self->response->throwJson(array("data" => "非法请求！已屏蔽！"));
-    if ($page == 0) $page = 1;
-    $offset = $pageSize * ($page - 1);
-    $time = time();
-    $db = Typecho_Db::get();
-    $prefix = $db->getPrefix();
-    $result = [];
-    $sql = "SELECT FROM_UNIXTIME(created, '%Y 年 %m 月') as date FROM `{$prefix}contents` WHERE created < {$time} AND (password is NULL or password = '') AND status = 'publish' AND type = 'post' GROUP BY FROM_UNIXTIME(created, '%Y 年 %m 月') DESC LIMIT {$pageSize} OFFSET {$offset}";
-    $temp = $db->fetchAll($sql);
-    $options = Typecho_Widget::widget('Widget_Options');
-    foreach ($temp as $item) {
-        $date = $item['date'];
-        $list = [];
-        $sql = "SELECT * FROM `{$prefix}contents` WHERE created < {$time} AND (password is NULL or password = '') AND status = 'publish' AND type = 'post' AND FROM_UNIXTIME(created, '%Y 年 %m 月') = '{$date}' ORDER BY created DESC LIMIT 100";
-        $_list = $db->fetchAll($sql);
-        foreach ($_list as $_item) {
-            $type = $_item['type'];
-            $_item['categories'] = $db->fetchAll($db->select()->from('table.metas')
-                ->join('table.relationships', 'table.relationships.mid = table.metas.mid')
-                ->where('table.relationships.cid = ?', $_item['cid'])
-                ->where('table.metas.type = ?', 'category')
-                ->order('table.metas.order', Typecho_Db::SORT_ASC));
-            $_item['category'] = urlencode(current(Typecho_Common::arrayFlatten($_item['categories'], 'slug')));
-            $_item['slug'] = urlencode($_item['slug']);
-            $_item['date'] = new Typecho_Date($_item['created']);
-            $_item['year'] = $_item['date']->year;
-            $_item['month'] = $_item['date']->month;
-            $_item['day'] = $_item['date']->day;
-            $routeExists = (NULL != Typecho_Router::get($type));
-            $_item['pathinfo'] = $routeExists ? Typecho_Router::url($type, $_item) : '#';
-            $_item['permalink'] = Typecho_Common::url($_item['pathinfo'], $options->index);
-            $list[] = array(
-                "title" => date('m/d', $_item['created']) . '：' . $_item['title'],
-                "permalink" => $_item['permalink'],
-            );
+        $page = $self->request->page;
+        $pageSize = 8;
+        if (!preg_match('/^\d+$/', $page)) return $self->response->throwJson(array());
+        if ($page == 0) $page = 1;
+        $offset = $pageSize * ($page - 1);
+        $time = time();
+        $db = Typecho_Db::get();
+        $prefix = $db->getPrefix();
+        $result = [];
+        $sql = "SELECT FROM_UNIXTIME(created, '%Y 年 %m 月') as date FROM `{$prefix}contents` WHERE created < {$time} AND (password IS NULL OR password = '') AND status = 'publish' AND type = 'post' GROUP BY FROM_UNIXTIME(created, '%Y 年 %m 月') ORDER BY date DESC LIMIT {$pageSize} OFFSET {$offset}";
+        $temp = $db->fetchAll($sql);
+        if (empty($temp)) {
+            return $self->response->throwJson(array());
         }
-        $result[] = array("date" => $date, "list" => $list);
+        $options = Typecho_Widget::widget('Widget_Options');
+        foreach ($temp as $item) {
+            $date = $item['date'];
+            $list = [];
+            $sql = "SELECT * FROM `{$prefix}contents` WHERE created < {$time} AND (password IS NULL OR password = '') AND status = 'publish' AND type = 'post' AND FROM_UNIXTIME(created, '%Y 年 %m 月') = '{$date}' ORDER BY created DESC LIMIT 100";
+            $_list = $db->fetchAll($sql);
+            foreach ($_list as $_item) {
+                $type = $_item['type'];
+                // 获取文章分类
+                $_item['categories'] = $db->fetchAll($db->select()->from('table.metas')
+                    ->join('table.relationships', 'table.relationships.mid = table.metas.mid')
+                    ->where('table.relationships.cid = ?', $_item['cid'])
+                    ->where('table.metas.type = ?', 'category')
+                    ->order('table.metas.order', Typecho_Db::SORT_ASC));
+                // 安全地获取分类 slug，防止空数组导致异常
+                $flattenedCategories = array_column($_item['categories'], 'slug');
+                $categorySlug = (!empty($flattenedCategories)) ? current($flattenedCategories) : '';
+                $_item['category'] = urlencode($categorySlug);
+                // 安全地 urlencode slug，防止 null 值在 PHP 8.1+ 产生弃用警告
+                $_item['slug'] = isset($_item['slug']) ? urlencode((string)$_item['slug']) : '';
+                $_item['date'] = new Typecho_Date($_item['created']);
+                $_item['year'] = $_item['date']->year;
+                $_item['month'] = $_item['date']->month;
+                $_item['day'] = $_item['date']->day;
+                $routeExists = (NULL != Typecho_Router::get($type));
+                $_item['pathinfo'] = $routeExists ? Typecho_Router::url($type, $_item) : '#';
+                $_item['permalink'] = Typecho_Common::url($_item['pathinfo'], $options->index);
+                $list[] = array(
+                    "title" => date('m/d', $_item['created']) . '：' . $_item['title'],
+                    "permalink" => $_item['permalink'],
+                );
+            }
+            $result[] = array("date" => $date, "list" => $list);
+        }
+        $self->response->throwJson($result);
+    } catch (Exception $e) {
+        $self->response->throwJson(array());
     }
-    $self->response->throwJson($result);
 }

@@ -273,7 +273,7 @@ function _getAsideAuthorNav()
     $result = $db->query($sql);
     if ($result instanceof Traversable) {
       foreach ($result as $item) {
-        $item = Typecho_Widget::widget('Widget_Abstract_Contents')->push($item);
+        $item['slug'] = isset($item['slug']) ? urlencode((string)$item['slug']) : ''; $item['pathinfo'] = Typecho_Router::url('post', $item); $item['permalink'] = Typecho_Common::url($item['pathinfo'], Helper::options()->index);
         $title = htmlspecialchars($item['title']);
         $permalink = $item['permalink'];
         echo "

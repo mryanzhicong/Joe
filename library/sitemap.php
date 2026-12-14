@@ -41,7 +41,7 @@ foreach ($articles as $article) {
         ->where('table.relationships.cid = ?', $article['cid'])
         ->where('table.metas.type = ?', 'category')
         ->order('table.metas.order', Typecho_Db::SORT_ASC));
-    $article['category'] = urlencode(current(Typecho_Common::arrayFlatten($article['categories'], 'slug')));
+    $article['category'] = urlencode(current(array_column($article['categories'], 'slug')));
     $article['slug'] = urlencode($article['slug']);
     $article['date'] = new Typecho_Date($article['created']);
     $article['year'] = $article['date']->year;

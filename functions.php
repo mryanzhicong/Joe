@@ -20,7 +20,8 @@ function themeConfig($form)
 ?>
   <link rel="stylesheet" href="<?php _getAssets('assets/typecho/config/css/joe.config.min.css') ?>">
   <script src="<?php _getAssets('assets/typecho/config/js/joe.config.min.js') ?>"></script>
-  <div class="joe_config">
+  <style>.body.container{max-width:none!important}.col-mb-12.col-tb-8.col-tb-offset-2{margin-left:0!important;flex:0 0 100%!important;max-width:100%!important}</style>
+	  <div class="joe_config">
     <div>
       <div class="joe_config__aside">
         <div class="logo">Joe <?php echo _getVersion() ?></div>

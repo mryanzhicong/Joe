@@ -84,10 +84,12 @@
         <?php $this->widget('Widget_Contents_Page_List')->to($pages); ?>
         <?php if (count($pages->stack) <= $this->options->JNavMaxNum) : ?>
           <?php foreach ($pages->stack as $item) : ?>
+              <?php $item['permalink'] = Typecho_Common::url(Typecho_Router::url('page', $item), $this->options->siteUrl); ?>
             <a class="item <?php echo $this->is('page', $item['slug']) ? 'active' : '' ?>" href="<?php echo $item['permalink'] ?>" title="<?php echo $item['title'] ?>"><?php echo $item['title'] ?></a>
           <?php endforeach; ?>
         <?php else : ?>
           <?php foreach (array_slice($pages->stack, 0, $this->options->JNavMaxNum) as $item) : ?>
+              <?php $item['permalink'] = Typecho_Common::url(Typecho_Router::url('page', $item), $this->options->siteUrl); ?>
             <a class="item <?php echo $this->is('page', $item['slug']) ? 'active' : '' ?>" href="<?php echo $item['permalink'] ?>" title="<?php echo $item['title'] ?>"><?php echo $item['title'] ?></a>
           <?php endforeach; ?>
           <div class="joe_dropdown" trigger="hover" placement="60px" style="margin-right: 15px;">
@@ -99,6 +101,7 @@
             </div>
             <nav class="joe_dropdown__menu">
               <?php foreach (array_slice($pages->stack, $this->options->JNavMaxNum) as $item) : ?>
+                <?php $item['permalink'] = Typecho_Common::url(Typecho_Router::url('page', $item), $this->options->siteUrl); ?>
                 <a class="<?php echo $this->is('page', $item['slug']) ? 'active' : '' ?>" href="<?php echo $item['permalink'] ?>" title="<?php echo $item['title'] ?>"><?php echo $item['title'] ?></a>
               <?php endforeach; ?>
             </nav>
@@ -376,6 +379,7 @@
         </a>
         <ul class="slides panel-body">
           <?php foreach ($pages->stack as $item) : ?>
+              <?php $item['permalink'] = Typecho_Common::url(Typecho_Router::url('page', $item), $this->options->siteUrl); ?>
             <li>
               <a class="link <?php echo $this->is('page', $item['slug']) ? 'current' : '' ?>" href="<?php echo $item['permalink'] ?>" title="<?php echo $item['title'] ?>"><?php echo $item['title'] ?></a>
             </li>

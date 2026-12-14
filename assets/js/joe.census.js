@@ -311,6 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		initFiling();
 		function initFiling() {
 			if ($('.joe_census__filing .button').html() === 'loading...') return;
+			$('.joe_census__filing .button').html('loading...');
 			$.ajax({
 				url: Joe.BASE_API,
 				type: 'POST',
@@ -322,6 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				success(res) {
 					if (!res.length) {
 						$('.joe_census__filing .item.load').remove();
+						$('.joe_census__filing .button').html('加载更多');
 						return Qmsg.warning('没有更多内容了');
 					}
 					let htmlStr = '';
@@ -341,6 +343,12 @@ document.addEventListener('DOMContentLoaded', () => {
 					});
 					$('#filing').append(htmlStr);
 					$('.joe_census__filing .button').html('加载更多');
+				},
+				error(xhr, status, error) {
+					page--;
+					$('.joe_census__filing .button').html('加载更多');
+					console.error('文章归档加载失败:', status, error);
+					Qmsg.error('文章归档加载失败，请稍后重试');
 				}
 			});
 		}
@@ -352,7 +360,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 		$('.joe_census__filing .button').on('click', function () {
 			initFiling();
-			$(this).html('loading...');
 		});
 	}
 });
